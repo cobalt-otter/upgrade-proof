@@ -31,11 +31,11 @@ outline:3px solid #017863;outline-offset:2px}summary{cursor:pointer;font-weight:
 @media print{body{background:white}main{padding:14px}section,.card,.panel{break-inside:avoid}button{display:none}}
 </style></head>
 <body><header><div><span aria-hidden="true" class="mark"></span><b>UpgradeProof</b><small>Offline evidence report</small></div></header>
-<main><div class="hero"><span class="pill pass">pass</span><h1>PocketLedger · compatible migration</h1><p>Black-box execution of two bundled synthetic PocketLedger CLI versions.</p>
+<main><div class="hero"><span class="pill pass">Recorded pass</span><h1>PocketLedger · compatible migration</h1><p>Black-box execution of two bundled synthetic PocketLedger CLI versions.</p>
 <small>Adapter <code>fixture-ledger</code> · Report schema 1</small></div><section><h2>Execution stages</h2><div class="grid"><article class="card"><div class="cardtop"><code>prepare-old</code><span class="pill pass">pass</span></div>
 <h3>Prepare legacy artifact</h3><p>PocketLedger 0.1 created the staged ledger/1 artifact</p><small><code>legacy.bin</code> · 76 bytes</small></article><article class="card"><div class="cardtop"><code>run-new</code><span class="pill pass">pass</span></div>
 <h3>Open in candidate</h3><p>PocketLedger candidate opened and migrated the staged ledger</p><small><code>legacy.bin</code> · 64 bytes</small></article><article class="card"><div class="cardtop"><code>assert</code><span class="pill pass">pass</span></div>
-<h3>Compare semantics</h3><p>Normalized result matches the explicit expectation</p></article><article class="card"><div class="cardtop"><code>rollback</code><span class="pill pass">pass</span></div>
+<h3>Compare semantics</h3><p>Normalized result matches the explicit expectation and per-account balances match the legacy snapshot</p></article><article class="card"><div class="cardtop"><code>rollback</code><span class="pill pass">pass</span></div>
 <h3>Restore legacy bytes</h3><p>Restored and verified the old artifact byte for byte. Verified all source hashes.</p></article></div></section><section><h2>Semantic comparison</h2><div class="grid">
 <div class="panel"><h3>Expected</h3><pre>{
   &quot;accounts&quot;: [
@@ -44,13 +44,13 @@ outline:3px solid #017863;outline-offset:2px}summary{cursor:pointer;font-weight:
   ],
   &quot;balance_cents&quot;: 1250
 }</pre></div>
-<div class="panel"><h3>Observed</h3><pre>{
+<div class="panel"><h3>Observed in the staged candidate file</h3><pre>{
   &quot;accounts&quot;: [
     &quot;alpha&quot;,
     &quot;beta&quot;
   ],
   &quot;balance_cents&quot;: 1250
-}</pre></div></div></section><section><h2>Artifact and restoration</h2><div class="panel"><table>
+}</pre></div></div></section><section><h2>Account balances</h2><div class="panel"><table><thead><tr><th>Account</th><th>Legacy (cents)</th><th>Candidate (cents)</th></tr></thead><tbody><tr><th scope="row">alpha</th><td>950</td><td>950</td></tr><tr><th scope="row">beta</th><td>300</td><td>300</td></tr></tbody></table></div></section><section><h2>Artifact and restoration</h2><div class="panel"><table>
 <thead><tr><th>Checkpoint</th><th>SHA-256</th></tr></thead><tbody><tr><td>Prepared legacy artifact</td><td><code class="digest">973947a2b068ceb1c60b38db43ddd4d384796d5d2a5ef5b80eb4be1174dab81b</code></td></tr><tr><td>After candidate</td><td><code class="digest">f93206bf03ee8e9f8ffda09b122b5cd1b18f98edbcd895cccdb455c95a511905</code></td></tr><tr><td>After rollback</td><td><code class="digest">973947a2b068ceb1c60b38db43ddd4d384796d5d2a5ef5b80eb4be1174dab81b</code></td></tr></tbody></table><p><strong>Original input check</strong> · Verified unchanged</p></div></section><section><details class="panel"><summary>Pinned inputs</summary><table>
 <thead><tr><th>Role</th><th>Local path</th><th>SHA-256</th></tr></thead><tbody><tr><td>old</td><td><code>ledger/old</code></td><td><code class="digest">b8464b93121e3f8fee1fc2e598995c3b387992335341cb7b41b90a8b219ca242</code></td></tr><tr><td>new</td><td><code>ledger/new</code></td><td><code class="digest">dfb523525db2c4e77dcdc195ddc8e675a95fa8b4da6f2293cfa0adbcd4e50b77</code></td></tr><tr><td>seed</td><td><code>ledger/seed.json</code></td><td><code class="digest">90efd38ab0ba6df3685b907a73bf29894af760bdb86adaace382e13497a1a223</code></td></tr></tbody></table></details></section></main>
 <script>

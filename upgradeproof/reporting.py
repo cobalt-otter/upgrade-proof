@@ -111,11 +111,80 @@ def _json(value):
     return _escape(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True))
 
 
+def _account_balances(report):
+    balances = report.get("account_balances")
+    if not isinstance(balances, dict):
+        return None
+    for phase in ("before", "after"):
+        values = balances.get(phase)
+        if not isinstance(values, dict) or any(type(cents) is not int for cents in values.values()):
+            return None
+    return balances
+
+
+def _has_pass_evidence(report, balances):
+    """Check the evidence recorded by a run before presenting its saved pass."""
+    from .engine import _PIN
+
+    before, candidate, _, rollback = report["stages"]
+    hashes = report["hashes"]
+    if (any(stage["status"] != "pass" for stage in report["stages"])
+            or report.get("source_unchanged") is not True
+            or candidate.get("semantic_source") != "staged-artifact"):
+        return False
+    checkpoints = ((before, "legacy_before"), (candidate, "legacy_after"), (rollback, "restored"))
+    for stage, checkpoint in checkpoints:
+        digest = hashes.get(checkpoint)
+        if not isinstance(digest, str) or not _PIN.fullmatch(digest) or stage.get("sha256") != digest:
+            return False
+    sources = report.get("source_hashes_after")
+    pins = {role: report["inputs"][role]["sha256"] for role in ("old", "new", "seed")}
+    pins["recipe"] = report.get("recipe_sha256")
+    if not isinstance(sources, dict) or hashes.get("seed") != pins["seed"]:
+        return False
+    for role, pin in pins.items():
+        if not isinstance(pin, str) or not _PIN.fullmatch(pin) or sources.get(role) != pin:
+            return False
+    if hashes["legacy_before"] != hashes["restored"]:
+        return False
+    actual = report.get("normalized")
+    if (not isinstance(actual, dict)
+            or json.dumps(actual, sort_keys=True) != json.dumps(report["expect"], sort_keys=True)):
+        return False
+    if report["adapter"] == "fixture-ledger":
+        if not balances or not balances["before"] or balances["before"] != balances["after"]:
+            return False
+        amounts = balances["after"]
+        return (actual.get("accounts") == sorted(amounts)
+                and type(actual.get("balance_cents")) is int
+                and actual["balance_cents"] == sum(amounts.values()))
+    return report["adapter"] in ("surveydelta", "submitcheck")
+
+
+def _balance_table(balances):
+    before, after = balances["before"], balances["after"]
+    rows = []
+    for account in sorted(before.keys() | after.keys()):
+        previous, current = before.get(account, "Missing"), after.get(account, "Missing")
+        rows.append(f'<tr><th scope="row">{_escape(account)}</th><td>{previous}</td><td>{current}</td></tr>')
+    return ('<section><h2>Account balances</h2><div class="panel"><table><thead><tr>'
+            '<th>Account</th><th>Legacy (cents)</th><th>Candidate (cents)</th></tr></thead><tbody>'
+            + "".join(rows) + '</tbody></table></div></section>')
+
+
 def render(report):
     _validate(report)
     escape = _escape
     title = escape(report["name"])
     sections = []
+    balances = _account_balances(report) if report["adapter"] == "fixture-ledger" else None
+    verdict = (_pill(report["status"]) if report["status"] != "pass"
+               else '<span class="pill pass">Recorded pass</span>')
+    if report["status"] == "pass" and not _has_pass_evidence(report, balances):
+        verdict = '<span class="pill unsupported">Review required</span>'
+        sections.append('<section class="panel"><h2>Saved pass needs verification</h2>'
+                        '<p>This record has incomplete or inconsistent evidence. Run the pinned recipe '
+                        'again to verify the candidate. The stages below show the recorded result.</p></section>')
     failures = [s for s in report["stages"] if s["status"] in ("fail", "error", "unsupported")]
     if failures:
         failure = "\n".join(f"{s['name']} [{s['status']}]: {s['detail']}" for s in failures)
@@ -133,9 +202,14 @@ def render(report):
 <h3>{LABELS[name]}</h3><p>{escape(stage["detail"])}</p>{artifact}</article>''')
     sections.append('<section><h2>Execution stages</h2><div class="grid">' + "".join(cards) + '</div></section>')
     actual = "Unavailable" if report.get("normalized") is None else _json(report["normalized"])
+    observed_heading = "Observed"
+    if report["stages"][1].get("semantic_source") == "staged-artifact":
+        observed_heading = "Observed in the staged candidate file"
     sections.append(f'''<section><h2>Semantic comparison</h2><div class="grid">
 <div class="panel"><h3>Expected</h3><pre>{_json(report["expect"])}</pre></div>
-<div class="panel"><h3>Observed</h3><pre>{actual}</pre></div></div></section>''')
+<div class="panel"><h3>{observed_heading}</h3><pre>{actual}</pre></div></div></section>''')
+    if balances is not None:
+        sections.append(_balance_table(balances))
     rows = []
     for key, label in (("legacy_before", "Prepared legacy artifact"), ("legacy_after", "After candidate"),
                        ("restored", "After rollback")):
@@ -162,7 +236,7 @@ def render(report):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="{csp}"><title>{title} | UpgradeProof</title><style>{STYLE}</style></head>
 <body><header><div><span aria-hidden="true" class="mark"></span><b>UpgradeProof</b><small>Offline evidence report</small></div></header>
-<main><div class="hero">{_pill(report["status"])}<h1>{title}</h1><p>{escape(report["evidence"])}</p>
+<main><div class="hero">{verdict}<h1>{title}</h1><p>{escape(report["evidence"])}</p>
 <small>Adapter <code>{escape(report["adapter"])}</code> · Report schema 1</small></div>{"".join(sections)}</main>
 <script>{SCRIPT}</script></body></html>
 '''

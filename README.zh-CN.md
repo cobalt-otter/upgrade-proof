@@ -14,7 +14,7 @@ python3 -m upgradeproof run fixtures/ledger-happy.json --out happy-results
 python3 -m upgradeproof run fixtures/ledger-breaking.json --out breaking-results
 ```
 
-打开 `happy-results/report.html`。旧版 PocketLedger 写出测试账本，兼容的新版本完成迁移，两个账户的余额合计仍为 1,250 分。回滚后的 SHA-256 与迁移前相同。
+打开 `happy-results/report.html`。旧版 PocketLedger 写出测试账本，兼容的新版本完成迁移，报告逐户列出迁移前后的余额：alpha 为 950 分，beta 为 300 分，合计 1,250 分。回滚后的 SHA-256 与迁移前相同。
 
 再打开 `breaking-results/report.html`。这次候选版本只接受 `ledger/2`，收到旧格式 `ledger/1` 时返回错误。命令按设计退出 1。报告可以复制失败步骤，同时显示跳过的断言和已经验证的回滚结果。
 
@@ -23,7 +23,7 @@ python3 -m upgradeproof report breaking-results/report.json --out failure.html
 python3 -m upgradeproof run fixtures/ledger-happy.json --dry-run
 ```
 
-`plan` 和 `--dry-run` 只校验配方及内容哈希。`report` 可以从已保存的 JSON 重新生成网页，无需重跑升级。
+`plan` 和 `--dry-run` 只校验配方及内容哈希。`report` 可以从已保存的 JSON 重新生成网页。旧报告如果缺少候选文件的校验证据，网页会标记为 **Review required**（需要复核）。重新运行原配方即可采集证据。
 
 ## 离线安装
 

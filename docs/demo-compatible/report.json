@@ -1,4 +1,14 @@
 {
+  "account_balances": {
+    "after": {
+      "alpha": 950,
+      "beta": 300
+    },
+    "before": {
+      "alpha": 950,
+      "beta": 300
+    }
+  },
   "adapter": "fixture-ledger",
   "evidence": "Black-box execution of two bundled synthetic PocketLedger CLI versions.",
   "expect": {
@@ -73,11 +83,12 @@
       "bytes": 64,
       "detail": "PocketLedger candidate opened and migrated the staged ledger",
       "name": "run-new",
+      "semantic_source": "staged-artifact",
       "sha256": "f93206bf03ee8e9f8ffda09b122b5cd1b18f98edbcd895cccdb455c95a511905",
       "status": "pass"
     },
     {
-      "detail": "Normalized result matches the explicit expectation",
+      "detail": "Normalized result matches the explicit expectation and per-account balances match the legacy snapshot",
       "name": "assert",
       "status": "pass"
     },

@@ -1,6 +1,10 @@
 # Verification record
 
-## Local release checks
+## Candidate evidence checks in 1.0.1
+
+On macOS with Python 3.9.6, the 40-test suite exercised a changed candidate file, an equal-total account imbalance, a missing zero-balance account and incomplete saved evidence. A fresh synthetic ledger passed through the CLI with repeated entries, a zero balance and a negative balance. The portable build and installed wheel both ran all four example recipes. Headless Microsoft Edge loaded the saved compatible report and its two balance rows.
+
+## Version 1.0.0 local release checks
 
 The local acceptance run used macOS 27.2.1 on Apple Silicon (arm64), system Python 3.9.6, and the source CLI. Both the portable build and the wheel were exercised from a disposable directory outside the source checkout.
 

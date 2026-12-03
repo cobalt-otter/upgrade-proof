@@ -91,16 +91,27 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(result["inputs"]["seed"]["sha256"], _sha(self.seed))
         self.assertEqual(result["operations"], self.recipe["operations"])
 
-    def test_run_reports_normalized_values_and_restores_changed_staged_bytes(self):
+    def test_run_normalizes_the_staged_candidate_artifact(self):
+        report = engine.run(self.recipe_path)
+        self.assertEqual(report["status"], "pass", report["stages"])
+        self.assertEqual(report["normalized"], self.recipe["expect"])
+        self.assertEqual(report["stages"][1].get("semantic_source"), "staged-artifact")
+        hashes = report["hashes"]
+        self.assertEqual(hashes["restored"], hashes["legacy_before"])
+        self.assertNotEqual(hashes["legacy_after"], hashes["legacy_before"])
+
+    def test_run_requires_artifact_to_match_worker_receipt(self):
         before = self._input_bytes()
         with patch.object(engine, "_worker", _replace_run_new):
             report = engine.run(self.recipe_path)
-        self.assertEqual(report["status"], "pass", report["stages"])
-        self.assertEqual(report["normalized"], self.recipe["expect"])
-        hashes = report["hashes"]
-        self.assertEqual(hashes["legacy_after"], _sha(b"synthetic changed artifact\n"))
-        self.assertEqual(hashes["restored"], hashes["legacy_before"])
-        self.assertNotEqual(hashes["legacy_after"], hashes["legacy_before"])
+        self.assertEqual(report["status"], "error", report["stages"])
+        self.assertEqual(
+            [stage["status"] for stage in report["stages"]],
+            ["pass", "error", "skipped", "pass"],
+        )
+        self.assertIn("SHA-256", report["stages"][1]["detail"])
+        self.assertIsNone(report["normalized"])
+        self.assertEqual(report["hashes"]["restored"], report["hashes"]["legacy_before"])
         self.assertEqual(self._input_bytes(), before)
 
     def test_incompatible_new_profile_still_rolls_back(self):

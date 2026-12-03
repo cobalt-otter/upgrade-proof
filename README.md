@@ -16,14 +16,14 @@ python3 -m upgradeproof run fixtures/ledger-happy.json --out happy-results
 python3 -m upgradeproof run fixtures/ledger-breaking.json --out breaking-results
 ```
 
-Open each directory's `report.html` in a browser. The compatible candidate migrates two accounts totaling 1,250 cents. The breaking candidate exits 1 and reports that its reader received `ledger/1` and accepts only `ledger/2`. Both runs restore the staged legacy bytes. The failure card has a copy button and selectable error text.
+Open each directory's `report.html` in a browser. The compatible report shows each account before and after migration. Alpha retains 950 cents and beta retains 300 cents, for a total of 1,250 cents. The breaking candidate exits 1 and reports that its reader received `ledger/1` and accepts only `ledger/2`. Both runs restore the staged legacy bytes. The failure card has a copy button and selectable error text.
 
 ```sh
 python3 -m upgradeproof report breaking-results/report.json --out failure.html
 python3 -m upgradeproof run fixtures/ledger-happy.json --dry-run
 ```
 
-`report` regenerates the page from saved evidence. `plan`, `dry-run`, and `run --dry-run` verify the pins without running fixtures or writing results.
+`report` regenerates the page from saved evidence. An older saved pass without a record of the staged candidate check is marked **Review required**. Run the original recipe again to collect that evidence. `plan`, `dry-run`, and `run --dry-run` verify the pins without running fixtures or writing results.
 
 ## Offline installation
 

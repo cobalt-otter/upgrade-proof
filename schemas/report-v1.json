@@ -266,6 +266,22 @@
           ]
         }
       }
+    },
+    "account_balances": {
+      "type": "object",
+      "required": [
+        "before",
+        "after"
+      ],
+      "properties": {
+        "before": {
+          "$ref": "#/$defs/balances"
+        },
+        "after": {
+          "$ref": "#/$defs/balances"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "$defs": {
@@ -314,6 +330,9 @@
               "type": "null"
             }
           ]
+        },
+        "semantic_source": {
+          "const": "staged-artifact"
         }
       }
     },
@@ -362,6 +381,12 @@
         }
       },
       "additionalProperties": false
+    },
+    "balances": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      }
     }
   }
 }

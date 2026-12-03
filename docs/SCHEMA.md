@@ -32,8 +32,8 @@ Data profiles define a bounded import protocol. A newly calculated digest alone 
 | Stage | Outcome recorded |
 | --- | --- |
 | `prepare-old` | Execute the approved legacy fixture or use the typed data profile to generate or validate a synthetic artifact. Snapshot the staged bytes and record their digest and size. |
-| `run-new` | Give the candidate the staged artifact. On success, save its imported artifact bytes and normalized semantic object. The approved fixture uses an isolated Python process with fixed arguments. |
-| `assert` | Compare the semantic object to `expect`. A mismatch records the first differing JSON Pointer, escaping `/` and `~` in member names. |
+| `run-new` | Give the candidate the staged artifact. On success, read back the staged candidate output and derive the observed semantic object from those bytes. For data profiles, check that the worker receipt identifies the output by SHA-256. Missing or inconsistent candidate evidence ends the stage without a pass. The approved fixture uses an isolated Python process with fixed arguments. |
+| `assert` | For PocketLedger, sum the staged `ledger/1` entries by account and compare each balance with the candidate’s `ledger/2` account map. An account added, lost or changed fails even if the ledger total is unchanged. Compare the semantic object to `expect`. A mismatch records the first differing JSON Pointer, escaping `/` and `~` in member names. |
 | `rollback` | Restore the staged artifact from its pre-upgrade snapshot, read the restored bytes back and compare them byte for byte. Re-read the recipe, versions and seed to verify source hashes. If preparation never produced a snapshot, verify the staged artifact is absent. |
 
 Data adapter workers can be stopped at the per-stage deadline. The trusted fixture wrapper applies the remaining deadline to its sole child and reaps it. Bounded parent-side file I/O and comparison are checked when control returns. Rollback gets its own time budget and still attempts restoration after an earlier failure. A rollback error takes precedence over a compatibility failure in the overall verdict. Source validation and final report rendering occur outside the stage budgets.
@@ -45,10 +45,13 @@ The plan contains the recipe digest, input paths and digests, limits, operations
 | Field | Interpretation |
 | --- | --- |
 | `status` | Overall `pass`, `fail`, `unsupported`, or `error` |
-| `stages` | Four ordered entries with `name`, `status` and `detail`. Successful creation/import stages also include `artifact`, `bytes` and `sha256`. Unreached steps are `skipped`. |
+| `stages` | Four ordered entries with `name`, `status` and `detail`. Successful creation/import stages also include `artifact`, `bytes` and `sha256`. A verified import adds `semantic_source: "staged-artifact"` to its stage. Unreached steps are `skipped`. |
 | `normalized` | Observed semantic object, or `null` until an import succeeds |
+| `account_balances` | PocketLedger records `before` and `after` maps of account names to integer cents when both snapshots can be read. Existing aggregate recipe expectations retain their original shape. |
 | `hashes` | `seed`, `legacy_before`, `legacy_after`, `restored`. Missing observations use `null`. After a rejected reader, `legacy_after` can equal the original staged digest. |
 | `source_hashes_after` | SHA-256 values observed while re-reading the `recipe`, `old`, `new`, and `seed` sources. An unreadable file can have a null value. |
 | `source_unchanged` | `true` if originals were rechecked and matched, `false` if an input changed or became unavailable, `null` if the check could not begin |
+
+Rendering a saved JSON file displays the evidence recorded during its run. A saved pass with missing or inconsistent evidence is labeled **Review required** in HTML. Re-run the pinned recipe to obtain fresh observations.
 
 Timing is measured by the separate benchmark. Reports omit clocks, machine names, and absolute temp paths so the supplied offline demos reproduce byte for byte. [Machine-readable report schema](../schemas/report-v1.json) · [Example result](demo-breaking/report.json)

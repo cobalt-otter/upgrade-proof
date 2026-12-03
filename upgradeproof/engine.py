@@ -11,6 +11,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import fixture_runner
 from .adapters import Unsupported, open_artifact, prepare
 
 OPERATIONS = ("prepare-old", "run-new", "assert", "rollback")
@@ -293,32 +294,44 @@ def _exception_detail(exc):
 def _adapter_output(stage, adapter, profile, data, limit):
     try:
         if stage == "prepare-old":
-            artifact, normalized = prepare(adapter, profile, data), None
+            artifact = prepare(adapter, profile, data)
         else:
-            artifact, normalized = open_artifact(adapter, profile, data)
+            artifact, _ = open_artifact(adapter, profile, data)
     except Unsupported as exc:
         raise _StageProblem("unsupported", str(exc)) from None
+    except fixture_runner.LedgerProofUnavailable as exc:
+        raise _StageProblem("unsupported", f"Review required: {exc}") from None
     except ValueError as exc:
         raise _StageProblem("fail", str(exc)) from None
     if type(artifact) is not bytes:
         raise _StageProblem("error", "Adapter returned an invalid artifact")
     if len(artifact) > limit:
         raise _StageProblem("error", f"Adapter artifact exceeds the {limit}-byte limit")
-    if stage == "run-new":
-        if type(normalized) is not dict:
-            raise _StageProblem("error", "Adapter must return a normalized JSON object")
+    return artifact
+
+
+def _candidate_semantics(adapter, candidate_bytes):
+    try:
+        if adapter == "fixture-ledger":
+            normalized = fixture_runner.normalize(candidate_bytes)
+        else:
+            normalized = _json_object(candidate_bytes, "candidate snapshot")
         _check_json(normalized, depth=1)
         if len(_json_bytes(normalized)) > MAX_JSON_BYTES:
-            raise _StageProblem("error", f"Normalized output exceeds the {MAX_JSON_BYTES}-byte limit")
-    return artifact, normalized
+            raise ValueError(f"Normalized output exceeds the {MAX_JSON_BYTES}-byte limit")
+        return normalized
+    except fixture_runner.LedgerProofUnavailable as exc:
+        raise _StageProblem("unsupported", f"Review required: {exc}") from None
+    except ValueError as exc:
+        raise _StageProblem("error", f"Review required: {exc}") from None
 
 
 def _worker(stage, adapter, profile, source, artifact, receipt, limit):
     try:
         data = _read_regular(source, limit, "staged input")
-        output, normalized = _adapter_output(stage, adapter, profile, data, limit)
+        output = _adapter_output(stage, adapter, profile, data, limit)
         artifact.write_bytes(output)
-        outcome = {"status": "pass", "normalized": normalized}
+        outcome = {"status": "pass", "artifact_sha256": _sha(output)}
     except _StageProblem as exc:
         outcome = {"status": exc.status, "detail": _detail(exc)}
     except Exception as exc:
@@ -373,12 +386,23 @@ def _invoke(stage, adapter, profile, source, deadline, timeout_ms, limit):
             process.kill()
             process.join()
         process.close()
-    result = _json_object(
-        _read_regular(receipt, MAX_JSON_BYTES + 8192, "adapter result"), "adapter result"
-    )
-    if result["status"] != "pass":
-        raise _StageProblem(result["status"], result["detail"])
-    return _read_regular(artifact, limit, "adapter artifact"), result["normalized"]
+    try:
+        result = _json_object(_read_regular(receipt, MAX_JSON_BYTES, "adapter receipt"),
+                              "adapter receipt")
+        status = result.get("status")
+        if status in ("fail", "error", "unsupported") and type(result.get("detail")) is str:
+            raise _StageProblem(status, result["detail"])
+        if status != "pass":
+            raise RecipeError("adapter receipt: invalid status or detail")
+        digest = result.get("artifact_sha256")
+        if type(digest) is not str or not _PIN.fullmatch(digest):
+            raise RecipeError("adapter receipt: missing or invalid artifact SHA-256")
+        output = _read_regular(artifact, limit, "adapter artifact")
+        if _sha(output) != digest:
+            raise RecipeError("adapter artifact: SHA-256 does not match its receipt")
+    except RecipeError as exc:
+        raise _StageProblem("error", f"Review required: {exc}") from None
+    return output
 
 
 def _first_difference(expected, actual, pointer=""):
@@ -484,8 +508,8 @@ def _exercise(report, inputs, workspace):
     try:
         deadline = time.monotonic() + timeout / 1000
         seed_path.write_bytes(inputs.seed)
-        output, _ = _invoke(stage, adapter, inputs.old_profile, seed_path, deadline,
-                            timeout, limit)
+        output = _invoke(stage, adapter, inputs.old_profile, seed_path, deadline,
+                         timeout, limit)
         staged.write_bytes(output)
         baseline = _read_regular(staged, limit, "old staged artifact")
         report["hashes"]["legacy_before"] = _sha(baseline)
@@ -501,24 +525,45 @@ def _exercise(report, inputs, workspace):
 
         stage = "run-new"
         deadline = time.monotonic() + timeout / 1000
-        output, normalized = _invoke(stage, adapter, inputs.new_profile, staged, deadline,
-                                     timeout, limit)
-        staged.write_bytes(output)
-        report["hashes"]["legacy_after"] = _sha(_read_regular(staged, limit, "new staged artifact"))
-        report["normalized"] = normalized
+        output = _invoke(stage, adapter, inputs.new_profile, staged, deadline, timeout, limit)
+        try:
+            staged.write_bytes(output)
+            candidate_bytes = _read_regular(staged, limit, "new staged artifact")
+        except (OSError, RecipeError) as exc:
+            raise _StageProblem("error", f"Review required: {_exception_detail(exc)}") from None
+        report["hashes"]["legacy_after"] = _sha(candidate_bytes)
+        if candidate_bytes != output:
+            raise _StageProblem("error", "Review required: staged candidate differs from adapter output")
+        normalized = _candidate_semantics(adapter, candidate_bytes)
         _require_time(deadline, timeout)
+        report["normalized"] = normalized
         detail = ("PocketLedger candidate opened and migrated the staged ledger"
                   if adapter == "fixture-ledger" else "The candidate data profile imported the staged artifact")
         _record(report, stage, "pass", detail,
-                artifact=staged.name, bytes=len(output), sha256=report["hashes"]["legacy_after"])
+                artifact=staged.name, bytes=len(candidate_bytes), sha256=report["hashes"]["legacy_after"],
+                semantic_source="staged-artifact")
 
         stage = "assert"
         deadline = time.monotonic() + timeout / 1000
+        detail = "Normalized result matches the explicit expectation"
+        if adapter == "fixture-ledger":
+            try:
+                balances, differing_account = fixture_runner.compare_balances(baseline, candidate_bytes)
+            except fixture_runner.LedgerProofUnavailable as exc:
+                raise _StageProblem(
+                    "unsupported", f"Per-account verification requires review. {exc}",
+                ) from None
+            report["account_balances"] = balances
+            _require_time(deadline, timeout)
+            if differing_account is not None:
+                location = f"/account_balances/after/{differing_account}"
+                raise _StageProblem("fail", f"Per-account balance differs at {location}")
+            detail += " and per-account balances match the legacy snapshot"
         difference = _first_difference(report["expect"], normalized)
         _require_time(deadline, timeout)
         if difference is not None:
             raise _StageProblem("fail", f"Normalized result differs at {difference or '/'}")
-        _record(report, stage, "pass", "Normalized result matches the explicit expectation")
+        _record(report, stage, "pass", detail)
     except _StageProblem as exc:
         _record(report, stage, exc.status, exc)
     except Exception as exc:
