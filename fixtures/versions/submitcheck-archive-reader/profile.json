@@ -1,0 +1,18 @@
+{
+  "profile_version": 1,
+  "format": "zip-metadata-v1",
+  "rules": {
+    "version": 1,
+    "requiredFiles": [
+      "report.pdf",
+      "declaration.pdf"
+    ],
+    "allowedExtensions": [
+      ".pdf",
+      ".txt"
+    ],
+    "maxFileBytes": 10485760,
+    "maxZipBytes": 20971520,
+    "topLevel": "root"
+  }
+}

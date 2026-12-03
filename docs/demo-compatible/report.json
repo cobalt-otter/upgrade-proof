@@ -1,0 +1,92 @@
+{
+  "adapter": "fixture-ledger",
+  "evidence": "Black-box execution of two bundled synthetic PocketLedger CLI versions.",
+  "expect": {
+    "accounts": [
+      "alpha",
+      "beta"
+    ],
+    "balance_cents": 1250
+  },
+  "hashes": {
+    "legacy_after": "f93206bf03ee8e9f8ffda09b122b5cd1b18f98edbcd895cccdb455c95a511905",
+    "legacy_before": "973947a2b068ceb1c60b38db43ddd4d384796d5d2a5ef5b80eb4be1174dab81b",
+    "restored": "973947a2b068ceb1c60b38db43ddd4d384796d5d2a5ef5b80eb4be1174dab81b",
+    "seed": "90efd38ab0ba6df3685b907a73bf29894af760bdb86adaace382e13497a1a223"
+  },
+  "inputs": {
+    "new": {
+      "file": "ledger/new/app.py",
+      "path": "ledger/new",
+      "sha256": "dfb523525db2c4e77dcdc195ddc8e675a95fa8b4da6f2293cfa0adbcd4e50b77"
+    },
+    "old": {
+      "file": "ledger/old/app.py",
+      "path": "ledger/old",
+      "sha256": "b8464b93121e3f8fee1fc2e598995c3b387992335341cb7b41b90a8b219ca242"
+    },
+    "seed": {
+      "file": "ledger/seed.json",
+      "path": "ledger/seed.json",
+      "sha256": "90efd38ab0ba6df3685b907a73bf29894af760bdb86adaace382e13497a1a223",
+      "synthetic": true
+    }
+  },
+  "limits": {
+    "max_bytes": 65536,
+    "timeout_ms": 5000
+  },
+  "name": "PocketLedger · compatible migration",
+  "normalized": {
+    "accounts": [
+      "alpha",
+      "beta"
+    ],
+    "balance_cents": 1250
+  },
+  "operations": [
+    "prepare-old",
+    "run-new",
+    "assert",
+    "rollback"
+  ],
+  "recipe_sha256": "f8263c0f3e7e52c2278f9224a3d9e4136b61d383938628ba0ecf53d776547c60",
+  "schema": 1,
+  "source_hashes_after": {
+    "new": "dfb523525db2c4e77dcdc195ddc8e675a95fa8b4da6f2293cfa0adbcd4e50b77",
+    "old": "b8464b93121e3f8fee1fc2e598995c3b387992335341cb7b41b90a8b219ca242",
+    "recipe": "f8263c0f3e7e52c2278f9224a3d9e4136b61d383938628ba0ecf53d776547c60",
+    "seed": "90efd38ab0ba6df3685b907a73bf29894af760bdb86adaace382e13497a1a223"
+  },
+  "source_unchanged": true,
+  "stages": [
+    {
+      "artifact": "legacy.bin",
+      "bytes": 76,
+      "detail": "PocketLedger 0.1 created the staged ledger/1 artifact",
+      "name": "prepare-old",
+      "sha256": "973947a2b068ceb1c60b38db43ddd4d384796d5d2a5ef5b80eb4be1174dab81b",
+      "status": "pass"
+    },
+    {
+      "artifact": "legacy.bin",
+      "bytes": 64,
+      "detail": "PocketLedger candidate opened and migrated the staged ledger",
+      "name": "run-new",
+      "sha256": "f93206bf03ee8e9f8ffda09b122b5cd1b18f98edbcd895cccdb455c95a511905",
+      "status": "pass"
+    },
+    {
+      "detail": "Normalized result matches the explicit expectation",
+      "name": "assert",
+      "status": "pass"
+    },
+    {
+      "detail": "Restored and verified the old artifact byte for byte. Verified all source hashes.",
+      "name": "rollback",
+      "sha256": "973947a2b068ceb1c60b38db43ddd4d384796d5d2a5ef5b80eb4be1174dab81b",
+      "status": "pass"
+    }
+  ],
+  "status": "pass"
+}

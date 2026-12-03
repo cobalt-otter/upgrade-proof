@@ -1,0 +1,36 @@
+UpgradeProof distributes exact copies of the following synthetic fixtures.
+
+SubmitCheck v0.1
+Local copy: fixtures/seeds/submitcheck-v0.1-normal.zip
+Source: https://github.com/cobalt-otter/submit-check/blob/bf096fb4a98dd596466f33797ee9538fa30c1f26/examples/normal.zip
+License: https://github.com/cobalt-otter/submit-check/blob/bf096fb4a98dd596466f33797ee9538fa30c1f26/LICENSE
+SHA-256: 06e6abc7443c62f846de5f160cac7973cfe04bc2d80b25c7f34a491ff2b0ebb5
+
+SurveyDelta v0.1
+Local copy: fixtures/seeds/surveydelta-v0.1-example-zh.xlsx
+Source: https://github.com/cobalt-otter/survey-delta/blob/f7015063b2ff6f946c2fb228f6abdc6dd2025a3b/examples/example-zh.xlsx
+License: https://github.com/cobalt-otter/survey-delta/blob/f7015063b2ff6f946c2fb228f6abdc6dd2025a3b/LICENSE
+SHA-256: b16ddcdff8b7287f12757e4e479e05c73332f9f8cd2b4e8be68b5ec01b7e1b9d
+
+MIT License
+
+Copyright (c) 2026 SubmitCheck contributors
+Copyright (c) 2026 SurveyDelta contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

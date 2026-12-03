@@ -1,0 +1,17 @@
+{
+  "kind": "synthetic-ledger",
+  "entries": [
+    [
+      "beta",
+      300
+    ],
+    [
+      "alpha",
+      1000
+    ],
+    [
+      "alpha",
+      -50
+    ]
+  ]
+}

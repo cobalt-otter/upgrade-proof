@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "name": "SurveyDelta v0.1 XLSX definition compatibility",
+  "evidence": "Fixture backward compatibility from the SurveyDelta v0.1 synthetic XLSX. UpgradeProof data adapter.",
+  "adapter": "surveydelta",
+  "old": {
+    "path": "versions/surveydelta-archive-baseline",
+    "sha256": "cf00d320c88d117808ce3be1aa27b5d806e0c1d8d0e06a682ae8a5fbfc282ab0"
+  },
+  "new": {
+    "path": "versions/surveydelta-archive-reader",
+    "sha256": "74299d6789604cbc1c85ed762e8e281191898ab22f9574b8cb8728366b733a59"
+  },
+  "seed": {
+    "path": "seeds/surveydelta-v0.1-example-zh.xlsx",
+    "sha256": "b16ddcdff8b7287f12757e4e479e05c73332f9f8cd2b4e8be68b5ec01b7e1b9d",
+    "synthetic": true
+  },
+  "operations": [
+    "prepare-old",
+    "run-new",
+    "assert",
+    "rollback"
+  ],
+  "expect": {
+    "questions": [
+      {
+        "question_id": "Q7",
+        "type": "single_choice",
+        "wording": "我愿意继续使用这个服务。",
+        "options": [
+          {
+            "code": "1",
+            "label": "不同意"
+          },
+          {
+            "code": "2",
+            "label": "有些同意"
+          },
+          {
+            "code": "3",
+            "label": "非常同意"
+          }
+        ]
+      },
+      {
+        "question_id": "Q8",
+        "type": "single_choice",
+        "wording": "你多久使用一次这个服务？",
+        "options": [
+          {
+            "code": "01",
+            "label": "每周"
+          },
+          {
+            "code": "1",
+            "label": "每天"
+          }
+        ]
+      },
+      {
+        "question_id": "Q9",
+        "type": "text",
+        "wording": "还有哪些功能可以改进？",
+        "options": []
+      }
+    ]
+  },
+  "limits": {
+    "timeout_ms": 5000,
+    "max_bytes": 131072
+  }
+}

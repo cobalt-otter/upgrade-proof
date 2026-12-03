@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "name": "SubmitCheck v0.1 ZIP metadata compatibility",
+  "evidence": "Fixture backward compatibility from the SubmitCheck v0.1 synthetic ZIP. UpgradeProof data adapter.",
+  "adapter": "submitcheck",
+  "old": {
+    "path": "versions/submitcheck-archive-baseline",
+    "sha256": "53f017c7d9fcec98c30efdb9297e43946d8d68284ff7e77ab215b75538eb3011"
+  },
+  "new": {
+    "path": "versions/submitcheck-archive-reader",
+    "sha256": "ba90f66a335f064bb60bf383b18218c75ff9636115559bc7ac976b464b36c19f"
+  },
+  "seed": {
+    "path": "seeds/submitcheck-v0.1-normal.zip",
+    "sha256": "06e6abc7443c62f846de5f160cac7973cfe04bc2d80b25c7f34a491ff2b0ebb5",
+    "synthetic": true
+  },
+  "operations": [
+    "prepare-old",
+    "run-new",
+    "assert",
+    "rollback"
+  ],
+  "expect": {
+    "content": "unchecked",
+    "files": [
+      {
+        "path": "declaration.pdf",
+        "bytes": 604
+      },
+      {
+        "path": "notes.txt",
+        "bytes": 27
+      },
+      {
+        "path": "report.pdf",
+        "bytes": 599
+      }
+    ]
+  },
+  "limits": {
+    "timeout_ms": 5000,
+    "max_bytes": 131072
+  }
+}

@@ -1,0 +1,367 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UpgradeProof evidence report v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "name",
+    "evidence",
+    "adapter",
+    "recipe_sha256",
+    "status",
+    "operations",
+    "limits",
+    "expect",
+    "normalized",
+    "inputs",
+    "stages",
+    "hashes",
+    "source_unchanged",
+    "source_hashes_after"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "string"
+    },
+    "adapter": {
+      "type": "string"
+    },
+    "recipe_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "status": {
+      "enum": [
+        "pass",
+        "fail",
+        "error",
+        "unsupported"
+      ]
+    },
+    "operations": {
+      "const": [
+        "prepare-old",
+        "run-new",
+        "assert",
+        "rollback"
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timeout_ms",
+        "max_bytes"
+      ],
+      "properties": {
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        },
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8388608
+        }
+      }
+    },
+    "expect": {
+      "type": "object"
+    },
+    "normalized": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "inputs": {
+      "type": "object",
+      "required": [
+        "old",
+        "new",
+        "seed"
+      ],
+      "properties": {
+        "old": {
+          "$ref": "#/$defs/input"
+        },
+        "new": {
+          "$ref": "#/$defs/input"
+        },
+        "seed": {
+          "$ref": "#/$defs/syntheticSeed"
+        }
+      },
+      "additionalProperties": false
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "prefixItems": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/stage"
+            },
+            {
+              "properties": {
+                "name": {
+                  "const": "prepare-old"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/stage"
+            },
+            {
+              "properties": {
+                "name": {
+                  "const": "run-new"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/stage"
+            },
+            {
+              "properties": {
+                "name": {
+                  "const": "assert"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/stage"
+            },
+            {
+              "properties": {
+                "name": {
+                  "const": "rollback"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "hashes": {
+      "type": "object",
+      "required": [
+        "seed",
+        "legacy_before",
+        "legacy_after",
+        "restored"
+      ],
+      "properties": {
+        "seed": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "legacy_before": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "legacy_after": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "restored": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "source_unchanged": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "source_hashes_after": {
+      "type": "object",
+      "properties": {
+        "old": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "new": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recipe": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "stage": {
+      "type": "object",
+      "required": [
+        "name",
+        "status",
+        "detail"
+      ],
+      "properties": {
+        "name": {
+          "enum": [
+            "prepare-old",
+            "run-new",
+            "assert",
+            "rollback"
+          ]
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "error",
+            "unsupported",
+            "skipped"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "artifact": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": [
+        "path",
+        "file",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "syntheticSeed": {
+      "type": "object",
+      "required": [
+        "path",
+        "file",
+        "sha256",
+        "synthetic"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "synthetic": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

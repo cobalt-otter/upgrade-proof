@@ -1,0 +1,4 @@
+include LICENSE THIRD-PARTY-NOTICES README.md README.zh-CN.md
+recursive-include fixtures *.json *.py *.xlsx *.zip
+recursive-include schemas *.json
+recursive-include docs *.md

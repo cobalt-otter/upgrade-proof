@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "name": "PocketLedger · dropped legacy reader",
+  "evidence": "Black-box execution of two bundled synthetic PocketLedger CLI versions.",
+  "adapter": "fixture-ledger",
+  "old": {
+    "path": "ledger/old",
+    "sha256": "b8464b93121e3f8fee1fc2e598995c3b387992335341cb7b41b90a8b219ca242"
+  },
+  "new": {
+    "path": "ledger/breaking",
+    "sha256": "2f56304f57942c49e69d3f08d15dc843181dd4f852dea5a5e01ab7e3f76cdd08"
+  },
+  "seed": {
+    "path": "ledger/seed.json",
+    "sha256": "90efd38ab0ba6df3685b907a73bf29894af760bdb86adaace382e13497a1a223",
+    "synthetic": true
+  },
+  "operations": [
+    "prepare-old",
+    "run-new",
+    "assert",
+    "rollback"
+  ],
+  "expect": {
+    "accounts": [
+      "alpha",
+      "beta"
+    ],
+    "balance_cents": 1250
+  },
+  "limits": {
+    "timeout_ms": 5000,
+    "max_bytes": 65536
+  }
+}

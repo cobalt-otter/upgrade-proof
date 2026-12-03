@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "name": "PocketLedger · compatible migration",
+  "evidence": "Black-box execution of two bundled synthetic PocketLedger CLI versions.",
+  "adapter": "fixture-ledger",
+  "old": {
+    "path": "ledger/old",
+    "sha256": "b8464b93121e3f8fee1fc2e598995c3b387992335341cb7b41b90a8b219ca242"
+  },
+  "new": {
+    "path": "ledger/new",
+    "sha256": "dfb523525db2c4e77dcdc195ddc8e675a95fa8b4da6f2293cfa0adbcd4e50b77"
+  },
+  "seed": {
+    "path": "ledger/seed.json",
+    "sha256": "90efd38ab0ba6df3685b907a73bf29894af760bdb86adaace382e13497a1a223",
+    "synthetic": true
+  },
+  "operations": [
+    "prepare-old",
+    "run-new",
+    "assert",
+    "rollback"
+  ],
+  "expect": {
+    "accounts": [
+      "alpha",
+      "beta"
+    ],
+    "balance_cents": 1250
+  },
+  "limits": {
+    "timeout_ms": 5000,
+    "max_bytes": 65536
+  }
+}

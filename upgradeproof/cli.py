@@ -1,0 +1,110 @@
+"""Command-line interface and exclusive delivery of finished reports."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from . import __version__
+
+
+def _parser():
+    parser = argparse.ArgumentParser(
+        prog="upgradeproof", description="Check a pinned legacy artifact against an offline upgrade."
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    actions = parser.add_subparsers(dest="action", required=True)
+    examples = actions.add_parser("examples", help="export the bundled synthetic fixtures for offline use")
+    examples.add_argument("directory", type=Path, metavar="NEW_DIR")
+    plan = actions.add_parser("plan", aliases=["dry-run"], help="verify pins and print the execution plan")
+    plan.add_argument("recipe", type=Path)
+    run = actions.add_parser("run", help="execute a recipe and save HTML and JSON evidence")
+    run.add_argument("recipe", type=Path)
+    run.add_argument("--out", type=Path, default=Path("upgradeproof-results"), metavar="NEW_DIR",
+                     help="fresh results directory in an existing parent (default: upgradeproof-results)")
+    run.add_argument("--dry-run", action="store_true", help="print the plan without staging inputs")
+    report = actions.add_parser("report", help="render a saved JSON result as standalone HTML")
+    report.add_argument("result", type=Path)
+    report.add_argument("--out", required=True, type=Path, metavar="NEW_HTML")
+    return parser
+
+
+def _fresh(path):
+    if path.exists() or path.is_symlink():
+        raise ValueError(f"output already exists: {path}. Choose a fresh output name.")
+    if not path.parent.is_dir():
+        raise ValueError(f"output parent is missing: {path.parent}. Create it first.")
+
+
+def _protect_sources(output, recipe, description):
+    target = output.resolve()
+    root = recipe.resolve().parent
+    for role, item in description["inputs"].items():
+        source = (root / item["path"]).resolve()
+        if target == source or (role in ("old", "new") and source in target.parents):
+            raise ValueError(f"output overlaps the {role} input: {output}. Choose a separate directory.")
+
+
+def _save_pair(output, result):
+    from .reporting import render
+
+    documents = {
+        "report.html": render(result).encode("utf-8"),
+        "report.json": (json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+    }
+    output.mkdir(mode=0o700)
+    written = []
+    try:
+        for filename, content in documents.items():
+            path = output / filename
+            with path.open("xb") as stream:
+                written.append(path)
+                stream.write(content)
+    except OSError:
+        for path in written:
+            path.unlink(missing_ok=True)
+        try:
+            output.rmdir()
+        except OSError:
+            pass
+        raise
+
+
+def main(argv=None):
+    args = _parser().parse_args(argv)
+    try:
+        if args.action == "examples":
+            from .examples import export
+
+            _fresh(args.directory)
+            export(args.directory)
+            print(args.directory)
+            return 0
+        if args.action == "report":
+            from .reporting import read_result, render
+
+            _fresh(args.out)
+            content = render(read_result(args.result)).encode("utf-8")
+            with args.out.open("xb") as stream:
+                stream.write(content)
+            print(args.out)
+            return 0
+
+        from .engine import plan, run
+
+        description = plan(args.recipe)
+        if args.action in ("plan", "dry-run") or args.dry_run:
+            print(json.dumps(description, indent=2, sort_keys=True))
+            return 0
+        _fresh(args.out)
+        _protect_sources(args.out, args.recipe, description)
+        result = run(args.recipe)
+        _protect_sources(args.out, args.recipe, result)
+        _save_pair(args.out, result)
+        print(f"{result['status'].upper()}  {args.out / 'report.html'}")
+        for stage in result["stages"]:
+            if stage["status"] in ("fail", "error", "unsupported"):
+                print(f"{stage['name']}: {stage['detail']}", file=sys.stderr)
+        return {"pass": 0, "fail": 1, "error": 2, "unsupported": 3}[result["status"]]
+    except (OSError, ValueError, RecursionError) as error:
+        print(f"upgradeproof: {error}", file=sys.stderr)
+        return 2
