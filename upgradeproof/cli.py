@@ -40,7 +40,11 @@ def _protect_sources(output, recipe, description):
     root = recipe.resolve().parent
     for role, item in description["inputs"].items():
         source = (root / item["path"]).resolve()
-        if target == source or (role in ("old", "new") and source in target.parents):
+        # resolve() may retain a different spelling of the same directory on macOS.
+        in_version = role in ("old", "new") and (
+            source in target.parents or target.parent.samefile(source)
+        )
+        if target == source or in_version:
             raise ValueError(f"output overlaps the {role} input: {output}. Choose a separate directory.")
 
 
@@ -69,6 +73,14 @@ def _save_pair(output, result):
         raise
 
 
+def _print_output(path, prefix=""):
+    # The file is already saved. A legacy console must not change its verdict.
+    try:
+        print(prefix + str(path))
+    except UnicodeEncodeError:
+        print(prefix + ascii(str(path)))
+
+
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
@@ -77,7 +89,7 @@ def main(argv=None):
 
             _fresh(args.directory)
             export(args.directory)
-            print(args.directory)
+            _print_output(args.directory)
             return 0
         if args.action == "report":
             from .reporting import read_result, render
@@ -86,7 +98,7 @@ def main(argv=None):
             content = render(read_result(args.result)).encode("utf-8")
             with args.out.open("xb") as stream:
                 stream.write(content)
-            print(args.out)
+            _print_output(args.out)
             return 0
 
         from .engine import plan, run
@@ -100,7 +112,7 @@ def main(argv=None):
         result = run(args.recipe)
         _protect_sources(args.out, args.recipe, result)
         _save_pair(args.out, result)
-        print(f"{result['status'].upper()}  {args.out / 'report.html'}")
+        _print_output(args.out / "report.html", result["status"].upper() + "  ")
         for stage in result["stages"]:
             if stage["status"] in ("fail", "error", "unsupported"):
                 print(f"{stage['name']}: {stage['detail']}", file=sys.stderr)

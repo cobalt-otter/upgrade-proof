@@ -53,7 +53,7 @@ text-transform:uppercase;letter-spacing:.04em;color:#42545c;background:#f4f6f4}.
 section{margin-top:30px}.grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .card,.panel{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:17px 19px;min-width:0}
 .cardtop,.copyrow{display:flex;gap:12px;align-items:center;justify-content:space-between}.cardtop code{color:var(--muted)}
-p,code,pre,td,dd{overflow-wrap:anywhere}code,pre,textarea{font-family:var(--mono);font-size:13px}
+h1,p,code,pre,td,dd{overflow-wrap:anywhere}code,pre,textarea{font-family:var(--mono);font-size:13px}
 pre{white-space:pre-wrap;margin:6px 0 0;line-height:1.6}table{border-collapse:collapse;width:100%;text-align:left}
 th,td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:0}th{font-size:13px;color:var(--muted)}.digest{font-size:12px;word-break:break-all}
@@ -84,6 +84,22 @@ def _validate(report):
                 or stage["status"] not in VERDICTS | {"skipped"}
                 or not isinstance(stage.get("detail"), str)):
             raise ValueError(f"invalid report stage: {name}")
+    # A workspace creation error skips all three steps and records a rollback error.
+    steps, rollback = stages[:-1], stages[-1]["status"]
+    if rollback not in ("pass", "error"):
+        raise ValueError("invalid rollback status")
+    verdict = "pass"
+    if not (rollback == "error" and all(s["status"] == "skipped" for s in steps)):
+        for stage in steps:
+            status = stage["status"]
+            if (status == "skipped") != (verdict != "pass"):
+                raise ValueError(f"inconsistent stage status: {stage['name']}")
+            if status != "skipped":
+                verdict = status
+    if rollback == "error":
+        verdict = "error"
+    if report["status"] != verdict:
+        raise ValueError(f"report status disagrees with stages: expected {verdict}")
     for key in ("inputs", "hashes", "expect"):
         if not isinstance(report.get(key), dict):
             raise ValueError(f"invalid report field: {key}")

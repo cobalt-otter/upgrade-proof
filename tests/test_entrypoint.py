@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "fixtures"
@@ -24,6 +25,23 @@ class EntrypointTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.out = Path(folder.name) / "results"
+
+    def test_limited_stdout_encoding_does_not_change_saved_results(self):
+        examples = self.out.parent / "示例"
+        with patch.dict(os.environ, {"PYTHONIOENCODING": "ascii:strict"}):
+            exported = cli("examples", examples)
+            self.assertTrue((examples / "ledger-happy.json").is_file())
+            self.assertEqual(exported.returncode, 0, exported.stderr)
+            for recipe, code in (("ledger-happy", 0), ("ledger-breaking", 1)):
+                with self.subTest(recipe=recipe):
+                    out = self.out.parent / ("报告-" + recipe)
+                    result = cli("run", examples / (recipe + ".json"), "--out", out)
+                    self.assertEqual(result.returncode, code, result.stderr)
+                    self.assertIn("report.html", result.stdout)
+                    regenerated = out / "副本.html"
+                    saved = cli("report", out / "report.json", "--out", regenerated)
+                    self.assertEqual(saved.returncode, 0, saved.stderr)
+                    self.assertEqual(regenerated.read_bytes(), (out / "report.html").read_bytes())
 
     def test_plan_and_dry_run_only_describe_pinned_inputs(self):
         recipe = FIXTURES / "ledger-happy.json"
@@ -75,6 +93,22 @@ class EntrypointTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("input", result.stderr.lower())
         self.assertFalse(target.exists())
+
+    def test_output_directory_checks_pinned_versions_by_filesystem_identity(self):
+        for role in ("old", "new"):
+            with self.subTest(role=role):
+                examples = self.out.parent / role
+                self.assertEqual(cli("examples", examples).returncode, 0)
+                recipe = examples / "ledger-happy.json"
+                version = examples / "ledger" / role
+                alternate = version.with_name(role.upper())
+                alternate.mkdir(exist_ok=True)
+                same = alternate.samefile(version)
+                output = alternate / "results"
+                result = cli("run", recipe, "--out", output)
+                self.assertEqual(result.returncode, 2 if same else 0, result.stderr)
+                self.assertEqual(output.exists(), not same)
+                self.assertEqual(cli("plan", recipe).returncode, 0)
 
     def test_supplied_program_with_matching_recipe_pin_is_still_refused(self):
         base = self.out.parent

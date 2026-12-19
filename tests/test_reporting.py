@@ -20,6 +20,43 @@ class Elements(HTMLParser):
 
 
 class ReportingTests(unittest.TestCase):
+    def test_report_rejects_pass_when_the_candidate_failed(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            area = Path(scratch)
+            result = cli("run", FIXTURES / "ledger-breaking.json", "--out", area / "run")
+            self.assertEqual(result.returncode, 1, result.stderr)
+            saved = area / "run" / "report.json"
+            data = json.loads(saved.read_bytes())
+            data["status"] = "pass"
+            saved.write_text(json.dumps(data), encoding="utf-8")
+            output = area / "regenerated.html"
+            result = cli("report", saved, "--out", output)
+            self.assertEqual(result.returncode, 2, result.stdout)
+            self.assertIn("status", result.stderr)
+            self.assertFalse(output.exists())
+
+    def test_rollback_error_overrides_an_earlier_failure(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            out = Path(scratch) / "run"
+            result = cli("run", FIXTURES / "ledger-breaking.json", "--out", out)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            data = json.loads((out / "report.json").read_bytes())
+            data["stages"][-1].update(status="error", detail="Restoration failed")
+            with self.assertRaisesRegex(ValueError, "status"):
+                render(data)
+            data["status"] = "error"
+            self.assertIn("Restoration failed", render(data))
+
+    def test_skipped_assertion_cannot_pass(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            out = Path(scratch) / "run"
+            result = cli("run", FIXTURES / "ledger-happy.json", "--out", out)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = json.loads((out / "report.json").read_bytes())
+            data["stages"][2]["status"] = "skipped"
+            with self.assertRaisesRegex(ValueError, "assert"):
+                render(data)
+
     def test_report_escapes_dynamic_fields_and_repeats_byte_for_byte(self):
         with tempfile.TemporaryDirectory() as scratch:
             area = Path(scratch)
