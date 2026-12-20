@@ -73,4 +73,6 @@ python3 -B tools/benchmark.py
 
 The portable check rebuilds twice, exports clean examples, runs all four recipes and compares regenerated HTML to its original bytes. The benchmark includes interpreter startup, execution, restoration and report output. [Verification record](docs/VERIFICATION.md) · [CI workflow](.github/workflows/test.yml)
 
-[MIT license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES)
+[MITNC-1.0](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES)
+
+This branch licenses original project material under [MITNC-1.0](LICENSE), to the extent the project can grant those rights. Previously released versions and material with separate notices, including third-party components and vendored snapshots, retain their original terms.

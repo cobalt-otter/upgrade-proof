@@ -51,4 +51,4 @@ python3 upgradeproof.pyz run demo-inputs/surveydelta-archive.json --out survey-r
 
 退出码 0 表示成功，1 表示兼容性或语义回归，2 表示配置、哈希、资源限制、超时、I/O 或回滚错误，3 表示遇到暂不支持的功能。开始暂存后，失败或不支持的判定也会生成报告。输入必须是合成数据。工具在独立临时目录内操作，结束时重新校验原始文件哈希。
 
-[配方与报告字段](docs/SCHEMA.md) · [适配器与样本来源](docs/FORMATS.md) · [验证记录](docs/VERIFICATION.md) · [MIT 许可证](LICENSE) · [第三方声明](THIRD-PARTY-NOTICES)
+[配方与报告字段](docs/SCHEMA.md) · [适配器与样本来源](docs/FORMATS.md) · [验证记录](docs/VERIFICATION.md) · [MITNC-1.0 许可证](LICENSE) · [第三方声明](THIRD-PARTY-NOTICES)
