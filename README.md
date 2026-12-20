@@ -27,7 +27,7 @@ python3 -m upgradeproof run fixtures/ledger-happy.json --dry-run
 
 ## Offline installation
 
-Build a portable file containing the CLI, all four examples, and license notices.
+Build a portable file containing the CLI, all four examples, and license notices. Choose a new filename in an existing writable directory. If you already built the file, skip the first command to reuse it.
 
 ```sh
 python3 tools/build_zipapp.py upgradeproof.pyz

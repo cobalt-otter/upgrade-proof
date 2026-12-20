@@ -27,6 +27,8 @@ python3 -m upgradeproof run fixtures/ledger-happy.json --dry-run
 
 ## 离线安装
 
+请在已有的可写目录中选择新文件名。若已生成 `upgradeproof.pyz`，可跳过第一条命令，直接使用现有文件。
+
 ```sh
 python3 tools/build_zipapp.py upgradeproof.pyz
 python3 upgradeproof.pyz --version

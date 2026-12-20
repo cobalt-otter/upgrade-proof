@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 import runpy
+import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,12 +21,23 @@ def main():
         members["upgradeproof/_examples/" + name] = (ROOT / "fixtures" / name).read_bytes()
     for name in ("LICENSE", "THIRD-PARTY-NOTICES"):
         members[name] = (ROOT / name).read_bytes()
-    with zipfile.ZipFile(out, mode="x") as app:
-        for name, data in sorted(members.items()):
-            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-            info.create_system = 3
-            info.external_attr = 0o100644 << 16
-            app.writestr(info, data)
+    try:
+        with zipfile.ZipFile(out, mode="x") as app:
+            for name, data in sorted(members.items()):
+                info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                app.writestr(info, data)
+    except FileExistsError:
+        parser.error(f"{out} already exists. Choose a new .pyz filename.")
+    except (FileNotFoundError, NotADirectoryError):
+        parser.error(f"Use an existing parent directory for {out}.")
+    except PermissionError:
+        parser.error(f"Cannot write {out}. Choose a writable directory.")
+    except OSError as error:
+        parser.error(f"Cannot write {out}. {error.strerror or error}")
+    # Keep redirected paths usable even when the system code page is limited.
+    sys.stdout.reconfigure(encoding=None if sys.stdout.isatty() else "utf-8", errors="backslashreplace")
     print(out)
 
 

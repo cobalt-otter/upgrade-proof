@@ -26,6 +26,45 @@ class EntrypointTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.out = Path(folder.name) / "results"
 
+    def test_build_with_unicode_filename_and_legacy_redirect(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = Path(folder) / "离线 工具.pyz"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/build_zipapp.py"), str(app)],
+                cwd=folder, capture_output=True, timeout=15,
+                env={**os.environ, "PYTHONIOENCODING": "cp1252:strict"},
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(app.is_file())
+            self.assertEqual(result.stdout.decode("utf-8").splitlines(), [str(app)])
+
+    def test_portable_build_reports_unusable_output_without_overwriting(self):
+        existing = self.out.parent / "旧 包.pyz"
+        existing.write_bytes(b"keep")
+        missing = self.out.parent / "未创建"
+        cases = [(existing, b"already exists"), (missing / "tool.pyz", b"parent"),
+                 (existing / "tool.pyz", b"parent")]
+        if os.name == "posix" and os.geteuid() != 0:
+            locked = self.out.parent / "只读 目录"
+            locked.mkdir()
+            self.addCleanup(locked.chmod, 0o700)
+            locked.chmod(0o555)
+            if not os.access(locked, os.W_OK):
+                cases.append((locked / "tool.pyz", b"writable"))
+        for path, reason in cases:
+            with self.subTest(path=path):
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / "tools/build_zipapp.py"), str(path)],
+                    cwd=self.out.parent, capture_output=True, timeout=15,
+                    env={**os.environ, "PYTHONIOENCODING": "ascii:strict"},
+                )
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(reason, result.stderr.lower())
+                self.assertNotIn(b"Traceback", result.stderr)
+                self.assertEqual(result.stdout, b"")
+                self.assertEqual(existing.read_bytes(), b"keep")
+                self.assertFalse(missing.exists())
+
     def test_limited_stdout_encoding_does_not_change_saved_results(self):
         examples = self.out.parent / "示例"
         with patch.dict(os.environ, {"PYTHONIOENCODING": "ascii:strict"}):
