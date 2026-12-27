@@ -109,6 +109,12 @@ def _validate(report):
             raise ValueError(f"invalid report input: {role}")
 
 
+def validate(report):
+    """Validate a saved report dictionary using the same rules as HTML rendering."""
+    _validate(report)
+    return report
+
+
 def read_result(path):
     from .engine import _json_object, _read_regular
 

@@ -1,8 +1,10 @@
 """Command-line interface and exclusive delivery of finished reports."""
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
+import tempfile
 
 from . import __version__
 
@@ -25,6 +27,9 @@ def _parser():
     report = actions.add_parser("report", help="render a saved JSON result as standalone HTML")
     report.add_argument("result", type=Path)
     report.add_argument("--out", required=True, type=Path, metavar="NEW_HTML")
+    junit = actions.add_parser("junit", help="convert a saved JSON result to JUnit XML for CI")
+    junit.add_argument("result", type=Path)
+    junit.add_argument("--out", required=True, type=Path, metavar="NEW_XML")
     return parser
 
 
@@ -81,6 +86,29 @@ def _print_output(path, prefix=""):
         print(prefix + ascii(str(path)))
 
 
+def _print_json(value):
+    text = json.dumps(value, indent=2, sort_keys=True)
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    try:
+        text.encode(encoding)
+        payload = text + "\n"
+    except (UnicodeEncodeError, LookupError):
+        payload = json.dumps(value, indent=2, sort_keys=True, ensure_ascii=True) + "\n"
+    sys.stdout.write(payload)
+
+
+def _write_new_bytes(path, content):
+    """Write a complete file beside the target, then atomically claim the new name."""
+    descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(content)
+        os.link(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
@@ -94,10 +122,18 @@ def main(argv=None):
         if args.action == "report":
             from .reporting import read_result, render
 
-            _fresh(args.out)
             content = render(read_result(args.result)).encode("utf-8")
-            with args.out.open("xb") as stream:
-                stream.write(content)
+            _fresh(args.out)
+            _write_new_bytes(args.out, content)
+            _print_output(args.out)
+            return 0
+        if args.action == "junit":
+            from .junit import render_junit
+            from .reporting import read_result
+
+            content = render_junit(read_result(args.result)).encode("utf-8")
+            _fresh(args.out)
+            _write_new_bytes(args.out, content)
             _print_output(args.out)
             return 0
 
@@ -105,7 +141,7 @@ def main(argv=None):
 
         description = plan(args.recipe)
         if args.action in ("plan", "dry-run") or args.dry_run:
-            print(json.dumps(description, indent=2, sort_keys=True))
+            _print_json(description)
             return 0
         _fresh(args.out)
         _protect_sources(args.out, args.recipe, description)
