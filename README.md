@@ -20,10 +20,11 @@ Open each directory's `report.html` in a browser. The compatible candidate migra
 
 ```sh
 python3 -m upgradeproof report breaking-results/report.json --out failure.html
+python3 -m upgradeproof junit breaking-results/report.json --out failure.junit.xml
 python3 -m upgradeproof run fixtures/ledger-happy.json --dry-run
 ```
 
-`report` regenerates the page from saved evidence. `plan`, `dry-run`, and `run --dry-run` verify the pins without running fixtures or writing results.
+`report` regenerates the page from saved evidence. `junit` converts the four recorded stages to a JUnit XML `testsuite` for CI test-report ingestion (pass stages produce plain testcases; fail, error, unsupported and skipped map to `<failure>`, `<error>` and `<skipped>`; unsupported verdicts are marked skipped in XML while remaining `unsupported` in UpgradeProof's own status). Converting a valid report exits **0** even when the report's verdict is `fail`, `error` or `unsupported`; invalid input, an existing output path or an I/O error exits **2**. Output files are written completely before the final filename is atomically claimed, and existing files or symlinks are never overwritten. `plan`, `dry-run`, and `run --dry-run` verify the pins without running fixtures or writing results.
 
 ## Offline installation
 

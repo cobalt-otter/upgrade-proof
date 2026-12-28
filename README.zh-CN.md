@@ -20,10 +20,11 @@ python3 -m upgradeproof run fixtures/ledger-breaking.json --out breaking-results
 
 ```sh
 python3 -m upgradeproof report breaking-results/report.json --out failure.html
+python3 -m upgradeproof junit breaking-results/report.json --out failure.junit.xml
 python3 -m upgradeproof run fixtures/ledger-happy.json --dry-run
 ```
 
-`plan` 和 `--dry-run` 只校验配方及内容哈希。`report` 可以从已保存的 JSON 重新生成网页，无需重跑升级。
+`plan` 和 `--dry-run` 只校验配方及内容哈希。`report` 可以从已保存的 JSON 重新生成网页，无需重跑升级。`junit` 把四个阶段导出为 CI 可读取的 JUnit XML（fail/error 映射为 `<failure>`/`<error>`，unsupported/skipped 映射为 `<skipped>`）。只要报告本身有效，转换就返回 0（即使报告结论是失败）；参数错误、目标已存在或 IO 失败返回 2，且不会留下写了一半的文件或覆盖已有文件。
 
 ## 离线安装
 

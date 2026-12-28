@@ -109,6 +109,12 @@ def _validate(report):
             raise ValueError(f"invalid report input: {role}")
 
 
+def validate(report):
+    """Validate a saved report dictionary using the same rules as HTML rendering."""
+    _validate(report)
+    return report
+
+
 def read_result(path):
     from .engine import _json_object, _read_regular
 
@@ -152,6 +158,13 @@ def render(report):
     sections.append(f'''<section><h2>Semantic comparison</h2><div class="grid">
 <div class="panel"><h3>Expected</h3><pre>{_json(report["expect"])}</pre></div>
 <div class="panel"><h3>Observed</h3><pre>{actual}</pre></div></div></section>''')
+    assert_failed = any(s["name"] == "assert" and s["status"] in ("fail", "error")
+                        for s in report["stages"])
+    if assert_failed and isinstance(report.get("normalized"), dict):
+        from .diff import diff_json, render_diff_html
+
+        sections.append(render_diff_html(diff_json(report["expect"], report["normalized"]),
+                                         _escape, _json))
     rows = []
     for key, label in (("legacy_before", "Prepared legacy artifact"), ("legacy_after", "After candidate"),
                        ("restored", "After rollback")):
